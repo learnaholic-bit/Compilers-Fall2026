@@ -1,5 +1,5 @@
 <component name="ProjectRunConfigurationManager">
-  <configuration default="false" name="test_files" type="Application" factoryName="Application">
+  <configuration default="false" name="scanner cli test_files" type="Application" factoryName="Application">
     <option name="MAIN_CLASS_NAME" value="org.project.Main" />
     <module name="Scanner" />
     <option name="PROGRAM_PARAMETERS" value="test_files/test1.txt test_files/output1.txt" />

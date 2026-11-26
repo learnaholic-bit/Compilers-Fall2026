@@ -1,5 +1,8 @@
 package org.project;
 
+import org.project.ui.MainWindow;
+
+import javax.swing.*;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -9,12 +12,22 @@ import java.util.List;
 
 public class Main {
     public static void main(String[] args) {
-        if (args.length < 1) {
-            System.err.println("Error: Missing input file argument.");
-            System.err.println("Usage: TinyScanner <input_file> [output_file]");
+        // Default mode (no CLI args / double-clicking .exe): launch Desktop Parser GUI
+        if (args.length == 0) {
+            SwingUtilities.invokeLater(() -> {
+                try {
+                    UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+                } catch (Exception ignored) { }
+                new MainWindow().setVisible(true);
+            });
             return;
         }
 
+        // Legacy Part 1 CLI Scanner mode: TinyParser <input_file> [output_file]
+        runCliScanner(args);
+    }
+
+    private static void runCliScanner(String[] args) {
         Path inputPath = Paths.get(args[0]);
         Path outputPath = Paths.get(args.length > 1 ? args[1] : "output.txt");
 
@@ -31,21 +44,17 @@ public class Main {
             System.out.println("TINY Scanner Started...");
             System.out.println("-------------------------------------------------");
 
-            Token token;
             while (true) {
-                token = scanner.getToken();
-
+                Token token = scanner.getToken();
                 System.out.println(token);
 
                 if (token.getType() != TokenType.ENDFILE) {
                     fileLines.add(token.toFileOutput());
                 }
-
                 if (token.getType() == TokenType.ERROR) {
                     System.err.println("SCANNER ABORTED DUE TO LEXICAL ERROR.");
                     break;
                 }
-
                 if (token.getType() == TokenType.ENDFILE) {
                     break;
                 }

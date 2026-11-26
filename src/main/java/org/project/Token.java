@@ -16,6 +16,16 @@ public class Token {
     public String getValue() { return value; }
     public TokenType getType() { return type; }
 
+    public int getLine() {
+        return line;
+    }
+    public int getCol() {
+        return col;
+    }
+
+
+
+
     /**
      * Required format: "value, tokentype"
      */
