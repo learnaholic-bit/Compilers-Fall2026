@@ -113,53 +113,60 @@ public class TinyParser {
 
     // exp -> simple-exp [ ('<' | '=') simple-exp ]
     public SyntaxNode parseExp() throws ParseException {
-        // TODO 1: SyntaxNode left = parseSimpleExp();
-        // TODO 2: If check(TokenType.LESSTHAN) || check(TokenType.EQUAL):
-        //           Token opTok = advance();
-        //           SyntaxNode opNode = new SyntaxNode(SyntaxNode.Kind.EXPRESSION, "op (" + opTok.getValue() + ")");[cite: 5]
-        //           opNode.addChild(left);
-        //           opNode.addChild(parseSimpleExp());
-        //           return opNode;
-        // TODO 3: Return left;
-        throw new UnsupportedOperationException("TODO: Implement parseExp");
+        SyntaxNode left = parseSimpleExp();
+        if (check(TokenType.LESSTHAN) || check(TokenType.EQUAL)) {
+            Token opTok = advance();
+            SyntaxNode opNode = new SyntaxNode(SyntaxNode.Kind.EXPRESSION, "op (" + opTok.getValue() + ")");
+            opNode.addChild(left);
+            opNode.addChild(parseSimpleExp());
+            return opNode;
+        }
+        return left;
     }
 
     // simple-exp -> term { ('+' | '-') term }
     private SyntaxNode parseSimpleExp() throws ParseException {
-        // TODO 1: SyntaxNode left = parseTerm();
-        // TODO 2: While check(TokenType.PLUS) || check(TokenType.MINUS):
-        //           Token opTok = advance();
-        //           SyntaxNode opNode = new SyntaxNode(SyntaxNode.Kind.EXPRESSION, "op (" + opTok.getValue() + ")");[cite: 5]
-        //           opNode.addChild(left);
-        //           opNode.addChild(parseTerm());
-        //           left = opNode; // Left-associative chaining
-        // TODO 3: Return left;
-        throw new UnsupportedOperationException("TODO: Implement parseSimpleExp");
+        SyntaxNode left = parseTerm();
+        while (check(TokenType.PLUS) || check(TokenType.MINUS)) {
+            Token opTok = advance();
+            SyntaxNode opNode = new SyntaxNode(SyntaxNode.Kind.EXPRESSION, "op (" + opTok.getValue() + ")");
+            opNode.addChild(left);
+            opNode.addChild(parseTerm());
+            left = opNode; // Left-associative chaining
+        }
+        return left;
     }
 
     // term -> factor { ('*' | '/') factor }
     private SyntaxNode parseTerm() throws ParseException {
-        // TODO: Mirror parseSimpleExp() using TokenType.MULT and TokenType.DIV
-        throw new UnsupportedOperationException("TODO: Implement parseTerm");
+        SyntaxNode left = parseFactor();
+        while (check(TokenType.MULT) || check(TokenType.DIV)) {
+            Token opTok = advance();
+            SyntaxNode opNode = new SyntaxNode(SyntaxNode.Kind.EXPRESSION, "op (" + opTok.getValue() + ")");
+            opNode.addChild(left);
+            opNode.addChild(parseFactor());
+            left = opNode; // Left-associative chaining
+        }
+        return left;
     }
 
     // factor -> '(' exp ')' | NUMBER | IDENTIFIER
     private SyntaxNode parseFactor() throws ParseException {
-        // TODO:
-        //   If check(TokenType.OPENBRACKET):
-        //     advance();
-        //     SyntaxNode inner = parseExp();
-        //     match(TokenType.CLOSEDBRACKET);
-        //     return inner;
-        //   If check(TokenType.NUMBER):
-        //     Token numTok = advance();
-        //     return new SyntaxNode(SyntaxNode.Kind.EXPRESSION, "const (" + numTok.getValue() + ")");
-        //   If check(TokenType.IDENTIFIER):
-        //     Token idTok = advance();
-        //     return new SyntaxNode(SyntaxNode.Kind.EXPRESSION, "id (" + idTok.getValue() + ")");
-        //   Otherwise:
-        //     throw new ParseException(peek().getLine(), "Expected factor ('(', NUMBER, or IDENTIFIER), found '" + peek().getValue() + "'");[cite: 6]
-        throw new UnsupportedOperationException("TODO: Implement parseFactor");
+        if (check(TokenType.OPENBRACKET)) {
+            advance();
+            SyntaxNode inner = parseExp();
+            match(TokenType.CLOSEDBRACKET);
+            return inner;
+        }
+        if (check(TokenType.NUMBER)) {
+            Token numTok = advance();
+            return new SyntaxNode(SyntaxNode.Kind.EXPRESSION, "const (" + numTok.getValue() + ")");
+        }
+        if (check(TokenType.IDENTIFIER)) {
+            Token idTok = advance();
+            return new SyntaxNode(SyntaxNode.Kind.EXPRESSION, "id (" + idTok.getValue() + ")");
+        }
+        throw new ParseException(peek().getLine(), "Expected factor ('(', NUMBER, or IDENTIFIER), found '" + peek().getValue() + "'");
     }
 
     // --- Token Stream Navigation Helpers ---

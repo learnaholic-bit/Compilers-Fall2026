@@ -102,22 +102,22 @@ mvn test -Dtest=ParserStatementTest
 
 ### Tasks
 - **`TinyParser.java` (Bottom Half)**
-  - [ ] Implement `parseExp()` (keep it `public`): `simple-exp [ ('<' | '=') simple-exp ]` -> returns `left`, or `SyntaxNode(Kind.EXPRESSION, "op (<)" | "op (=)")` with children `[left, right]`.
-  - [ ] Implement `parseSimpleExp()`: `term { ('+' | '-') term }` using a `while` loop for left-associativity (`op (+)` / `op (-)`).
-  - [ ] Implement `parseTerm()`: `factor { ('*' | '/') factor }` using a `while` loop for left-associativity (`op (*)` / `op (/)`).
-  - [ ] Implement `parseFactor()`:
+  - [x] Implement `parseExp()` (keep it `public`): `simple-exp [ ('<' | '=') simple-exp ]` -> returns `left`, or `SyntaxNode(Kind.EXPRESSION, "op (<)" | "op (=)")` with children `[left, right]`.
+  - [x] Implement `parseSimpleExp()`: `term { ('+' | '-') term }` using a `while` loop for left-associativity (`op (+)` / `op (-)`).
+  - [x] Implement `parseTerm()`: `factor { ('*' | '/') factor }` using a `while` loop for left-associativity (`op (*)` / `op (/)`).
+  - [x] Implement `parseFactor()`:
     - `'(' exp ')'`: consume `(`, parse `exp`, match `)`, and return the inner `exp` node directly (no parentheses node in the AST).
     - `NUMBER`: return `SyntaxNode(Kind.EXPRESSION, "const (" + val + ")")`.
     - `IDENTIFIER`: return `SyntaxNode(Kind.EXPRESSION, "id (" + val + ")")`.
     - Otherwise throw `ParseException(peek().getLine(), ...)`.
-  - [ ] Remove leftover `[cite: 5]` / `[cite: 6]` strings from comments in `TinyParser.java`.
+  - [x] Remove leftover `[cite: 5]` / `[cite: 6]` strings from comments in `TinyParser.java`.
 - **`ParserExpressionTest.java`**
-  - [ ] Test expression rules directly via `new TinyParser(exprTokens).parseExp()` (independent of Member 2's statement methods):
+  - [x] Test expression rules directly via `new TinyParser(exprTokens).parseExp()` (independent of Member 2's statement methods):
     - Precedence & parentheses: `(1 + 2) * 3` -> `"op (*)"` with left `"op (+)"` and right `"const (3)"`.
     - Left-associativity: `10 - 3 - 2` -> outer `"op (-)"` with left `"op (-)"` and right `"const (2)"`.
     - Comparison operators: `x + 1 < y * 2`.
     - Syntax errors: unclosed `(`, missing operand after `+` (assert `ParseException`).
-  - [ ] Keep `parsesCompleteAssignmentFactorialProgram()` (using `parse()`) ready for post-merge verification, and remove `[cite: 5]` comments.
+  - [x] Keep `parsesCompleteAssignmentFactorialProgram()` (using `parse()`) ready for post-merge verification, and remove `[cite: 5]` comments.
 
 ### How to Test Alone
 ```bash
