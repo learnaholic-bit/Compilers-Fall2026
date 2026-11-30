@@ -11,6 +11,30 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ParserStatementTest {
 
+    private static class StatementParser extends TinyParser {
+        StatementParser(List<Token> tokens) {
+            super(tokens);
+        }
+
+        @Override
+        public SyntaxNode parseExp() throws ParseException {
+            boolean consumedToken = false;
+            while (!check(TokenType.THEN)
+                    && !check(TokenType.UNTIL)
+                    && !check(TokenType.SEMICOLON)
+                    && !check(TokenType.ELSE)
+                    && !check(TokenType.END)
+                    && !check(TokenType.ENDFILE)) {
+                advance();
+                consumedToken = true;
+            }
+            if (!consumedToken) {
+                throw new ParseException(peek().getLine(), "Expected expression.");
+            }
+            return new SyntaxNode(SyntaxNode.Kind.EXPRESSION, "stub-exp");
+        }
+    }
+
     // Helper: builds a Token list directly so Member 2 can test before Member 1 finishes TokenListReader
     private static Token tok(String val, TokenType type, int line) {
         return new Token(val, type, line, 0);
@@ -26,9 +50,14 @@ class ParserStatementTest {
                 tok("x", TokenType.IDENTIFIER, 2),
                 tok("", TokenType.ENDFILE, 3)
         );
-        // TODO 1: SyntaxNode root = new TinyParser(tokens).parse();
-        // TODO 2: Assert root.getLabel() equals "read (x)" and root.getKind() == SyntaxNode.Kind.STATEMENT
-        // TODO 3: Assert root.getSibling() != null and root.getSibling().getLabel() equals "write"
+        SyntaxNode root = new StatementParser(tokens).parse();
+
+        assertEquals("read (x)", root.getLabel());
+        assertEquals(SyntaxNode.Kind.STATEMENT, root.getKind());
+        assertNotNull(root.getSibling());
+        assertEquals("write", root.getSibling().getLabel());
+        assertEquals(1, root.getSibling().getChildren().size());
+        assertEquals("stub-exp", root.getSibling().getChildren().get(0).getLabel());
     }
 
     @Test
@@ -47,18 +76,77 @@ class ParserStatementTest {
                 tok("end", TokenType.END, 5),
                 tok("", TokenType.ENDFILE, 6)
         );
-        // TODO 1: Parse tokens and assert root.getLabel() equals "if"
-        // TODO 2: Assert root.getChildren().size() == 3 (condition, then-branch, else-branch)
+        SyntaxNode root = new StatementParser(tokens).parse();
+
+        assertEquals("if", root.getLabel());
+        assertEquals(3, root.getChildren().size());
+        assertEquals("stub-exp", root.getChildren().get(0).getLabel());
+        assertEquals("read (x)", root.getChildren().get(1).getLabel());
+        assertEquals("write", root.getChildren().get(2).getLabel());
     }
 
     @Test
-    void rejectsMissingEndOrTrailingTokens() {
+    void rejectsMissingEndAndTrailingTokens() {
+        List<Token> missingEndTokens = List.of(
+                tok("if", TokenType.IF, 1),
+                tok("x", TokenType.IDENTIFIER, 1),
+                tok("then", TokenType.THEN, 1),
+                tok("read", TokenType.READ, 2),
+                tok("x", TokenType.IDENTIFIER, 2),
+                tok("", TokenType.ENDFILE, 3)
+        );
         List<Token> trailingTokens = List.of(
                 tok("read", TokenType.READ, 1),
                 tok("x", TokenType.IDENTIFIER, 1),
                 tok("end", TokenType.END, 2), // Stray 'end'
                 tok("", TokenType.ENDFILE, 3)
         );
-        // TODO: Assert assertThrows(ParseException.class, () -> new TinyParser(trailingTokens).parse())
+
+        assertThrows(ParseException.class, () -> new StatementParser(missingEndTokens).parse());
+        assertThrows(ParseException.class, () -> new StatementParser(trailingTokens).parse());
+    }
+
+    @Test
+    void parsesRepeatUntilStatement() throws ParseException {
+        List<Token> tokens = List.of(
+                tok("repeat", TokenType.REPEAT, 1),
+                tok("read", TokenType.READ, 2),
+                tok("x", TokenType.IDENTIFIER, 2),
+                tok("until", TokenType.UNTIL, 3),
+                tok("x", TokenType.IDENTIFIER, 3),
+                tok("=", TokenType.EQUAL, 3),
+                tok("0", TokenType.NUMBER, 3),
+                tok("", TokenType.ENDFILE, 4)
+        );
+
+        SyntaxNode root = new StatementParser(tokens).parse();
+
+        assertEquals("repeat", root.getLabel());
+        assertEquals(2, root.getChildren().size());
+        assertEquals("read (x)", root.getChildren().get(0).getLabel());
+        assertEquals("stub-exp", root.getChildren().get(1).getLabel());
+    }
+
+    @Test
+    void parsesAssignmentStatement() throws ParseException {
+        List<Token> tokens = List.of(
+                tok("x", TokenType.IDENTIFIER, 1),
+                tok(":=", TokenType.ASSIGN, 1),
+                tok("42", TokenType.NUMBER, 1),
+                tok("", TokenType.ENDFILE, 2)
+        );
+
+        SyntaxNode root = new StatementParser(tokens).parse();
+
+        assertEquals("assign (x)", root.getLabel());
+        assertEquals(SyntaxNode.Kind.STATEMENT, root.getKind());
+        assertEquals(1, root.getChildren().size());
+        assertEquals("stub-exp", root.getChildren().get(0).getLabel());
+    }
+
+    @Test
+    void rejectsEmptyTokenStream() {
+        assertThrows(ParseException.class, () -> new StatementParser(List.of()).parse());
+        assertThrows(ParseException.class, () -> new StatementParser(null).parse());
     }
 }
