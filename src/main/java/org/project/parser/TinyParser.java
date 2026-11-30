@@ -10,7 +10,9 @@ public class TinyParser {
     private int pos = 0;
 
     public TinyParser(List<Token> tokens) {
-        this.tokens = tokens;
+        this.tokens = tokens == null || tokens.isEmpty()
+                ? List.of(new Token("", TokenType.ENDFILE, 1, 0))
+                : tokens;
     }
 
     /**
@@ -24,35 +26,37 @@ public class TinyParser {
 
     // program -> stmt-sequence
     private SyntaxNode parseProgram() throws ParseException {
-        // TODO 1: SyntaxNode root = parseStmtSequence();
-        // TODO 2: match(TokenType.ENDFILE); // Reject extra unparsed tokens at end
-        // TODO 3: return root;
-        throw new UnsupportedOperationException("TODO: Implement parseProgram");
+        SyntaxNode root = parseStmtSequence();
+        match(TokenType.ENDFILE);
+        return root;
     }
 
     // stmt-sequence -> statement { ';' statement }
     private SyntaxNode parseStmtSequence() throws ParseException {
-        // TODO 1: Parse first statement: SyntaxNode head = parseStatement();
-        // TODO 2: Track tail = head;
-        // TODO 3: While check(TokenType.SEMICOLON):
-        //           advance(); // consume ';'
-        //           SyntaxNode next = parseStatement();
-        //           tail.setSibling(next);
-        //           tail = next;
-        // TODO 4: Return head;
-        throw new UnsupportedOperationException("TODO: Implement parseStmtSequence");
+        SyntaxNode head = parseStatement();
+        SyntaxNode tail = head;
+        while (check(TokenType.SEMICOLON)) {
+            advance();
+            SyntaxNode next = parseStatement();
+            tail.setSibling(next);
+            tail = next;
+        }
+        return head;
     }
 
     // statement -> if-stmt | repeat-stmt | assign-stmt | read-stmt | write-stmt
     private SyntaxNode parseStatement() throws ParseException {
-        // TODO: Switch on peek().getType():
-        //   IF         -> return parseIfStmt();
-        //   REPEAT     -> return parseRepeatStmt();
-        //   IDENTIFIER -> return parseAssignStmt();
-        //   READ       -> return parseReadStmt();
-        //   WRITE      -> return parseWriteStmt();
-        //   default    -> throw new ParseException(peek().getLine(), "Unexpected token '" + peek().getValue() + "'");
-        throw new UnsupportedOperationException("TODO: Implement parseStatement");
+        return switch (peek().getType()) {
+            case IF -> parseIfStmt();
+            case REPEAT -> parseRepeatStmt();
+            case IDENTIFIER -> parseAssignStmt();
+            case READ -> parseReadStmt();
+            case WRITE -> parseWriteStmt();
+            default -> throw new ParseException(
+                    peek().getLine(),
+                    "Unexpected token '" + peek().getValue() + "'"
+            );
+        };
     }
 
     // if-stmt -> 'if' exp 'then' stmt-sequence [ 'else' stmt-sequence ] 'end'
@@ -63,7 +67,6 @@ public class TinyParser {
         match(TokenType.THEN);
         ifNode.addChild(parseStmtSequence()); // Child 1: 'then' statement sequence
 
-        // TODO: Support optional 'else' branch
         if (check(TokenType.ELSE)) {
             advance();                        // consume 'else'
             ifNode.addChild(parseStmtSequence()); // Child 2: 'else' statement sequence
@@ -75,40 +78,39 @@ public class TinyParser {
 
     // repeat-stmt -> 'repeat' stmt-sequence 'until' exp
     private SyntaxNode parseRepeatStmt() throws ParseException {
-        // TODO 1: match(TokenType.REPEAT);
-        // TODO 2: Create node: new SyntaxNode(SyntaxNode.Kind.STATEMENT, "repeat")
-        // TODO 3: node.addChild(parseStmtSequence());
-        // TODO 4: match(TokenType.UNTIL);
-        // TODO 5: node.addChild(parseExp());
-        // TODO 6: Return node;
-        throw new UnsupportedOperationException("TODO: Implement parseRepeatStmt");
+        match(TokenType.REPEAT);
+        SyntaxNode repeatNode = new SyntaxNode(SyntaxNode.Kind.STATEMENT, "repeat");
+        repeatNode.addChild(parseStmtSequence());
+        match(TokenType.UNTIL);
+        repeatNode.addChild(parseExp());
+        return repeatNode;
     }
 
     // assign-stmt -> IDENTIFIER ':=' exp
     private SyntaxNode parseAssignStmt() throws ParseException {
-        // TODO 1: Token idTok = match(TokenType.IDENTIFIER);
-        // TODO 2: match(TokenType.ASSIGN);
-        // TODO 3: Create node: new SyntaxNode(SyntaxNode.Kind.STATEMENT, "assign (" + idTok.getValue() + ")")
-        // TODO 4: node.addChild(parseExp());
-        // TODO 5: Return node;
-        throw new UnsupportedOperationException("TODO: Implement parseAssignStmt");
+        Token idTok = match(TokenType.IDENTIFIER);
+        match(TokenType.ASSIGN);
+        SyntaxNode assignNode = new SyntaxNode(
+                SyntaxNode.Kind.STATEMENT,
+                "assign (" + idTok.getValue() + ")"
+        );
+        assignNode.addChild(parseExp());
+        return assignNode;
     }
 
     // read-stmt -> 'read' IDENTIFIER
     private SyntaxNode parseReadStmt() throws ParseException {
-        // TODO 1: match(TokenType.READ);
-        // TODO 2: Token idTok = match(TokenType.IDENTIFIER);
-        // TODO 3: Return new SyntaxNode(SyntaxNode.Kind.STATEMENT, "read (" + idTok.getValue() + ")");
-        throw new UnsupportedOperationException("TODO: Implement parseReadStmt");
+        match(TokenType.READ);
+        Token idTok = match(TokenType.IDENTIFIER);
+        return new SyntaxNode(SyntaxNode.Kind.STATEMENT, "read (" + idTok.getValue() + ")");
     }
 
     // write-stmt -> 'write' exp
     private SyntaxNode parseWriteStmt() throws ParseException {
-        // TODO 1: match(TokenType.WRITE);
-        // TODO 2: Create node: new SyntaxNode(SyntaxNode.Kind.STATEMENT, "write")
-        // TODO 3: node.addChild(parseExp());
-        // TODO 4: Return node;
-        throw new UnsupportedOperationException("TODO: Implement parseWriteStmt");
+        match(TokenType.WRITE);
+        SyntaxNode writeNode = new SyntaxNode(SyntaxNode.Kind.STATEMENT, "write");
+        writeNode.addChild(parseExp());
+        return writeNode;
     }
 
     // exp -> simple-exp [ ('<' | '=') simple-exp ]
@@ -171,15 +173,15 @@ public class TinyParser {
 
     // --- Token Stream Navigation Helpers ---
 
-    private Token peek() {
+    protected Token peek() {
         return tokens.get(Math.min(pos, tokens.size() - 1));
     }
 
-    private boolean check(TokenType type) {
+    protected boolean check(TokenType type) {
         return peek().getType() == type;
     }
 
-    private Token advance() {
+    protected Token advance() {
         Token current = peek();
         if (pos < tokens.size() - 1) pos++;
         return current;

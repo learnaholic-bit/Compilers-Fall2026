@@ -14,31 +14,51 @@ public class TokenListReader {
     /**
      * Parses lines formatted as: tokenvalue, tokentype
      * Example:
-     *   read, READ
-     *   x, IDENTIFIER
+     * read, READ
+     * x, IDENTIFIER
      */
     public static List<Token> parseLines(String rawText) throws ParseException {
-        // TODO 1: If rawText == null || rawText.isBlank(), throw ParseException(0, "Input is empty.")
+        if (rawText == null || rawText.isBlank()) {
+            throw new ParseException(0, "Input is empty.");
+        }
+
         List<Token> tokens = new ArrayList<>();
         String[] lines = rawText.split("\\R");
 
         for (int i = 0; i < lines.length; i++) {
             int lineNum = i + 1;
             String line = lines[i].trim();
-            if (line.isEmpty()) continue;
+            if (line.isEmpty())
+                continue;
 
-            // TODO 2: Split line using line.split(",", -1)
-            //         Note: Ensure comma token itself (if ever used) or extra commas are handled cleanly:
-            //         Using lastIndexOf(',') is safer if tokenvalue contains symbols!
-            // TODO 3: Extract tokenValue (trimmed) and tokenTypeStr (trimmed)
-            //         If missing comma, empty tokenValue, or empty tokenTypeStr -> throw ParseException(lineNum, ...)
-            // TODO 4: Convert tokenTypeStr via TokenType.fromStrictName(tokenTypeStr)
-            //         Catch IllegalArgumentException and throw ParseException(lineNum, "Invalid token type: " + tokenTypeStr)
-            // TODO 5: Add new Token(tokenValue, type, lineNum, 0) to tokens
+            int commaIdx = line.lastIndexOf(',');
+            if (commaIdx < 0) {
+                throw new ParseException(lineNum, "Invalid format '" + line + "'. Expected 'tokenvalue, tokentype'.");
+            }
+
+            String tokenValue = line.substring(0, commaIdx).trim();
+            String tokenTypeStr = line.substring(commaIdx + 1).trim();
+
+            if (tokenValue.isEmpty() || tokenTypeStr.isEmpty()) {
+                throw new ParseException(lineNum,
+                        "Invalid format '" + line + "'. Both token value and token type are required.");
+            }
+
+            TokenType type;
+            try {
+                type = TokenType.fromStrictName(tokenTypeStr);
+            } catch (IllegalArgumentException ex) {
+                throw new ParseException(lineNum, ex.getMessage());
+            }
+
+            tokens.add(new Token(tokenValue, type, lineNum, 0));
         }
 
-        // TODO 6: If tokens.isEmpty(), throw ParseException(0, "No valid tokens found.")
-        // TODO 7: Append sentinel: tokens.add(new Token("", TokenType.ENDFILE, lines.length + 1, 0))
+        if (tokens.isEmpty()) {
+            throw new ParseException(0, "No valid tokens found.");
+        }
+
+        tokens.add(new Token("", TokenType.ENDFILE, lines.length + 1, 0));
         return tokens;
     }
 }
