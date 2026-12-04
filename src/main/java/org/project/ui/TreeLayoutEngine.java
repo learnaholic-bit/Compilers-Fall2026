@@ -2,6 +2,8 @@ package org.project.ui;
 
 import org.project.parser.SyntaxNode;
 
+import java.util.List;
+
 public class TreeLayoutEngine {
     public static final double NODE_WIDTH = 96.0;
     public static final double NODE_HEIGHT = 40.0;
@@ -22,13 +24,33 @@ public class TreeLayoutEngine {
     private static double computeSubtreeWidth(SyntaxNode node) {
         if (node == null) return 0;
 
-        // TODO 1: Recursively compute width of all children:
-        //         childrenWidth = sum(computeSubtreeWidth(child)) + H_GAP * (children.size() - 1)
-        // TODO 2: ownBlockWidth = Math.max(NODE_WIDTH, childrenWidth)
-        // TODO 3: Store ownBlockWidth on node via node.setSubtreeWidth(ownBlockWidth)
-        // TODO 4: If node.getSibling() != null, return ownBlockWidth + SIBLING_GAP + computeSubtreeWidth(node.getSibling())
-        //         Else return ownBlockWidth
-        throw new UnsupportedOperationException("TODO: Implement computeSubtreeWidth");
+        List<SyntaxNode> children = node.getChildren();
+        double childrenWidth = 0;
+        for (SyntaxNode child : children) {
+            childrenWidth += computeSubtreeWidth(child);
+        }
+        if (!children.isEmpty()) {
+            childrenWidth += H_GAP * (children.size() - 1);
+        }
+
+        double ownBlockWidth = Math.max(NODE_WIDTH, childrenWidth);
+        node.setSubtreeWidth(ownBlockWidth);
+
+        if (node.getSibling() != null) {
+            return ownBlockWidth + SIBLING_GAP + computeSubtreeWidth(node.getSibling());
+        }
+        return ownBlockWidth;
+    }
+
+    private static double chainWidth(SyntaxNode node) {
+        double width = 0;
+        for (SyntaxNode cur = node; cur != null; cur = cur.getSibling()) {
+            width += cur.getSubtreeWidth();
+            if (cur.getSibling() != null) {
+                width += SIBLING_GAP;
+            }
+        }
+        return width;
     }
 
     /**
@@ -38,9 +60,26 @@ public class TreeLayoutEngine {
     private static void assignCoordinates(SyntaxNode node, double startX, double y) {
         if (node == null) return;
 
-        // TODO 1: Set node.setX(startX + node.getSubtreeWidth() / 2.0) and node.setY(y)
-        // TODO 2: Center children span beneath node at (y + V_GAP) and recursively call assignCoordinates for each child
-        // TODO 3: If node.getSibling() != null:
-        //         Call assignCoordinates(node.getSibling(), startX + node.getSubtreeWidth() + SIBLING_GAP, y)
+        node.setX(startX + node.getSubtreeWidth() / 2.0);
+        node.setY(y);
+
+        List<SyntaxNode> children = node.getChildren();
+        if (!children.isEmpty()) {
+            double span = 0;
+            for (SyntaxNode child : children) {
+                span += chainWidth(child);
+            }
+            span += H_GAP * (children.size() - 1);
+
+            double childX = startX + (node.getSubtreeWidth() - span) / 2.0;
+            for (SyntaxNode child : children) {
+                assignCoordinates(child, childX, y + V_GAP);
+                childX += chainWidth(child) + H_GAP;
+            }
+        }
+
+        if (node.getSibling() != null) {
+            assignCoordinates(node.getSibling(), startX + node.getSubtreeWidth() + SIBLING_GAP, y);
+        }
     }
 }
