@@ -100,6 +100,29 @@ class InputIngestionTest {
         }
 
         @Test
+        void rejectsMismatchedTokenValueAndType() {
+                ParseException numWithAlpha = assertThrows(ParseException.class,
+                                () -> TokenListReader.parseLines("abc, NUMBER\n"));
+                assertEquals(1, numWithAlpha.getLine());
+
+                ParseException idWithDigits = assertThrows(ParseException.class,
+                                () -> TokenListReader.parseLines("123, IDENTIFIER\n"));
+                assertEquals(1, idWithDigits.getLine());
+
+                ParseException keywordAsId = assertThrows(ParseException.class,
+                                () -> TokenListReader.parseLines("if, IDENTIFIER\n"));
+                assertEquals(1, keywordAsId.getLine());
+
+                ParseException wrongSymbol = assertThrows(ParseException.class,
+                                () -> TokenListReader.parseLines("=, ASSIGN\n"));
+                assertEquals(1, wrongSymbol.getLine());
+
+                ParseException wrongKeyword = assertThrows(ParseException.class,
+                                () -> TokenListReader.parseLines("read, READ\nwrite, READ\n"));
+                assertEquals(2, wrongKeyword.getLine());
+        }
+
+        @Test
         void scansRawTinyCodeViaScannerBridge() throws ParseException {
                 String code = "read x; write x + 1";
                 List<Token> tokens = ScannerBridge.scanSource(code);

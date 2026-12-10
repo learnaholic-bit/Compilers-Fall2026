@@ -1,0 +1,13 @@
+flowchart LR
+    M1["Mode 1: Token List (value, TYPE)"] --> TLR["TokenListReader.parseLines()"]
+    M2["Mode 2: Raw TINY Source"] --> SB["ScannerBridge.scanSource()"]
+    SB --> TS["TinyScanner.getToken()"]
+    TS --> SB
+    TLR -- List of Token + ENDFILE --> TP["TinyParser.parse()"]
+    SB -- List of Token + ENDFILE --> TP
+    TLR -. Invalid format or type .-> PE["ParseException (Line N)"]
+    SB -. Lexical error .-> PE
+    TP -. Syntax error .-> PE
+    PE --> ERR["MainWindow Red Status and Error Dialog"]
+    TP -- SyntaxNode root --> TXT["SyntaxNode.toIndentedString() (Console)"] & TLE["TreeLayoutEngine.layout()"]
+    TLE --> TCP["TreeCanvasPanel (GUI Tree and PNG Export)"]

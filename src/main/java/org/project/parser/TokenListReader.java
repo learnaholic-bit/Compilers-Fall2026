@@ -51,6 +51,7 @@ public class TokenListReader {
                 throw new ParseException(lineNum, ex.getMessage());
             }
 
+            validateTokenValue(tokenValue, type, lineNum);
             tokens.add(new Token(tokenValue, type, lineNum, 0));
         }
 
@@ -60,5 +61,20 @@ public class TokenListReader {
 
         tokens.add(new Token("", TokenType.ENDFILE, lines.length + 1, 0));
         return tokens;
+    }
+
+    private static void validateTokenValue(String value, TokenType type, int lineNum) throws ParseException {
+        boolean valid = switch (type) {
+            case NUMBER -> value.chars().allMatch(Character::isDigit);
+            case IDENTIFIER -> value.chars().allMatch(Character::isLetter)
+                    && TokenType.lookup(value) == TokenType.IDENTIFIER;
+            case ASSIGN -> ":=".equals(value);
+            default -> TokenType.lookup(value) == type;
+        };
+
+        if (!valid) {
+            throw new ParseException(lineNum,
+                    "Token value '" + value + "' does not match token type " + type.name() + ".");
+        }
     }
 }

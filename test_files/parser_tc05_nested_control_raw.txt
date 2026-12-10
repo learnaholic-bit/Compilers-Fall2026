@@ -1,0 +1,11 @@
+read n;
+sum := 0;
+repeat
+  if 0 < n then
+    sum := sum + n
+  else
+    write 0
+  end;
+  n := n - 1
+until n = 0;
+write sum

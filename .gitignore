@@ -8,11 +8,17 @@ target/
 bin/
 staging/
 TinyScanner/
+TinyParser/
 *.jar
 *.class
 
 # Default scanner output generated at root
 /output.txt
+
+# Local-only notes & task tracking
+/aiNotes.md
+/TEAM_TASKS.md
+/Documentation.md
 
 ### IntelliJ IDEA ###
 .idea/modules.xml

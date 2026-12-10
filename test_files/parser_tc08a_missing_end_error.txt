@@ -1,0 +1,7 @@
+if, IF
+x, IDENTIFIER
+<, LESSTHAN
+0, NUMBER
+then, THEN
+read, READ
+x, IDENTIFIER

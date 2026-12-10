@@ -1,0 +1,3 @@
+read, READ
+x, IDENTIFIER
+end, END
